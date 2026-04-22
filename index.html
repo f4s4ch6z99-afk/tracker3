@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Elite Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .glow { box-shadow: 0 0 20px rgba(59,130,246,0.6); }
+    body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  </style>
+</head>
+
+<body class="bg-gradient-to-br from-gray-900 via-blue-900 to-black h-[100dvh] w-screen overflow-hidden text-white">
+
+<div class="h-full w-full flex flex-col bg-black/60 backdrop-blur-lg border border-blue-500/30">
+
+  <!-- HEADER -->
+  <div class="p-4 text-center">
+    <h1 class="text-2xl font-bold">Elite Tracker ⚡</h1>
+    <p class="text-gray-400 text-sm">Dominate your numbers</p>
+  </div>
+
+  <!-- NAV -->
+  <div class="flex">
+    <button onclick="showPage('home')" class="flex-1 bg-blue-600 p-4 text-lg">Dashboard</button>
+    <button onclick="showPage('update')" class="flex-1 bg-gray-700 p-4 text-lg">Update</button>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="flex-1 overflow-y-auto p-4">
+
+    <!-- HOME -->
+    <div id="homePage">
+
+      <div class="mb-4 p-5 bg-gradient-to-r from-blue-600 to-blue-400 rounded-xl glow">
+        <div class="flex justify-between">
+          <span>Points</span>
+          <span id="pointsPercent">0%</span>
+        </div>
+        <div class="text-3xl font-bold" id="pointsDisplay">0</div>
+        <div class="w-full bg-white/20 rounded-full h-2 mt-2">
+          <div id="pointsBar" class="bg-white h-2 rounded-full transition-all" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="mb-4 p-5 bg-gradient-to-r from-green-500 to-green-300 rounded-xl glow">
+        <div class="flex justify-between">
+          <span>Cases</span>
+          <span id="casesPercent">0%</span>
+        </div>
+        <div class="text-3xl font-bold" id="casesDisplay">0</div>
+        <div class="w-full bg-white/20 rounded-full h-2 mt-2">
+          <div id="casesBar" class="bg-white h-2 rounded-full transition-all" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="p-5 bg-gradient-to-r from-purple-600 to-purple-400 rounded-xl glow">
+        <span>Life Premium</span>
+        <div class="text-3xl font-bold" id="premiumDisplay">$0</div>
+      </div>
+
+      <p id="motivation" class="text-center text-xs text-gray-400 mt-6"></p>
+
+    </div>
+
+    <!-- UPDATE -->
+    <div id="updatePage" class="hidden">
+
+      <div class="mb-4">
+        <input id="premiumInput" type="number" placeholder="Enter premium ($)" class="w-full p-4 rounded-lg bg-gray-800 border border-gray-600 mb-2 text-lg" />
+        <button onclick="addPremium()" class="w-full bg-blue-600 p-4 rounded-lg text-lg">Add Premium</button>
+      </div>
+
+      <div class="mb-4">
+        <input id="casesInput" type="number" placeholder="Enter cases" class="w-full p-4 rounded-lg bg-gray-800 border border-gray-600 mb-2 text-lg" />
+        <button onclick="addCases()" class="w-full bg-green-500 p-4 rounded-lg text-lg">Add Cases</button>
+      </div>
+
+      <button onclick="resetData()" class="w-full bg-red-600 p-4 rounded-lg text-lg">Reset</button>
+
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+let totalPoints = 0;
+let totalCases = 0;
+let totalPremium = 0;
+
+function showPage(page) {
+  document.getElementById('homePage').classList.add('hidden');
+  document.getElementById('updatePage').classList.add('hidden');
+  document.getElementById(page === 'home' ? 'homePage' : 'updatePage').classList.remove('hidden');
+}
+
+function loadData() {
+  totalPoints = parseFloat(localStorage.getItem('totalPoints')) || 0;
+  totalCases = parseInt(localStorage.getItem('totalCases')) || 0;
+  totalPremium = parseFloat(localStorage.getItem('totalPremium')) || 0;
+  updateUI();
+}
+
+function saveData() {
+  localStorage.setItem('totalPoints', totalPoints);
+  localStorage.setItem('totalCases', totalCases);
+  localStorage.setItem('totalPremium', totalPremium);
+}
+
+function addPremium() {
+  const val = parseFloat(document.getElementById('premiumInput').value) || 0;
+  totalPremium += val;
+  totalPoints += (val / 1000) * 500;
+  document.getElementById('premiumInput').value = '';
+  updateUI();
+  saveData();
+}
+
+function addCases() {
+  const val = parseInt(document.getElementById('casesInput').value) || 0;
+  totalCases += val;
+  document.getElementById('casesInput').value = '';
+  updateUI();
+  saveData();
+}
+
+function updateUI() {
+  const p = Math.min((totalPoints / 50000) * 100, 100);
+  const c = Math.min((totalCases / 40) * 100, 100);
+
+  document.getElementById('pointsDisplay').innerText = Math.round(totalPoints);
+  document.getElementById('pointsPercent').innerText = p.toFixed(1) + '%';
+  document.getElementById('pointsBar').style.width = p + '%';
+
+  document.getElementById('casesDisplay').innerText = totalCases;
+  document.getElementById('casesPercent').innerText = c.toFixed(1) + '%';
+  document.getElementById('casesBar').style.width = c + '%';
+
+  document.getElementById('premiumDisplay').innerText = '$' + totalPremium.toLocaleString();
+
+  document.getElementById('motivation').innerText =
+    p < 25 ? 'Start strong.' : p < 50 ? 'Keep going.' : p < 75 ? 'You’re building momentum.' : p < 100 ? 'Finish strong.' : 'Elite level achieved.';
+}
+
+function resetData() {
+  if (confirm('Reset everything?')) {
+    totalPoints = 0;
+    totalCases = 0;
+    totalPremium = 0;
+    saveData();
+    updateUI();
+  }
+}
+
+window.onload = loadData;
+</script>
+
+</body>
+</html>
